@@ -1,0 +1,218 @@
+export const GREENHAND_QUIZ_TEMPLATE = {
+  id: 'greenhand-degree-quiz',
+  title: 'Fryeburg Academy FFA Greenhand Quiz',
+  category: 'FFA Degree Test',
+  degreeTag: 'greenhand',
+  passingScore: 70,
+  directions:
+    'You need to get at least a 70% correct on this quiz to pass. You may use your Student Handbook and the Maine State FFA Website (https://www.maine.gov/doe/learning/ffa) to answer these questions.',
+  referenceUrl: 'https://www.maine.gov/doe/learning/ffa',
+  referenceLabel: 'Maine State FFA Website',
+  unlockedStudentIds: [],
+  questions: [
+    {
+      id: 'q1',
+      prompt: 'Who is Maine State FFA Adviser?',
+      options: ['Mrs. Solter-Jones', 'Mrs. Wright-Mead', 'Ms. Emily Doughty', 'Mr. William Shaffer'],
+      correctIndex: null,
+    },
+    {
+      id: 'q2',
+      prompt: 'The FFA emblem consists of how many symbols?',
+      options: ['5', '6', '8', '10'],
+      correctIndex: 0,
+    },
+    {
+      id: 'q3',
+      prompt: 'Which symbol on the FFA emblem is recognized for its wisdom?',
+      options: ['The rising sun', 'The owl', 'The plough', 'The cross section of the ear of corn'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q4',
+      prompt: 'What is the maximum number of medals that should be worn on the official FFA jacket?',
+      options: ['1', '2', '3', '4'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q5',
+      prompt: 'What is the official salute of the FFA organization?',
+      options: [
+        'America the Beautiful',
+        'The Pledge of Allegiance',
+        'To practice brotherhood….',
+        'The National Anthem',
+      ],
+      correctIndex: 1,
+    },
+    {
+      id: 'q6',
+      prompt: 'What starts with the words “Learning to do, doing to learn”?',
+      options: ['The FFA Salute', 'The FFA Mission', 'The FFA Motto', 'The FFA Creed'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q7',
+      prompt:
+        'Which officer states as a part of the Opening Ceremony, “The meeting room will come to order”?',
+      options: ['The Secretary', 'The Vice President', 'The Sentinel', 'The President'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q8',
+      prompt: 'What do the letters SAE stand for?',
+      options: [
+        'Supervised Agricultural Experience',
+        'System Abiding Education',
+        'Super Awesome Eagle',
+        'Salute to Agriculture and Environment',
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: 'q9',
+      prompt: 'What year was the blue corduroy jacket adopted as Official FFA Dress?',
+      options: ['1917', '1928', '1946', '1933'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q10',
+      prompt: 'Who wrote the FFA Creed?',
+      options: ['E.M. Tiffany', 'D.J. Khaled', 'M. Angelou', 'F.A. Frank'],
+      correctIndex: 0,
+    },
+    {
+      id: 'q11',
+      prompt: 'Lane Carmichael holds which Maine State FFA office?',
+      options: ['State Vice President', 'State Secretary', 'State President', 'State Treasurer'],
+      correctIndex: null,
+    },
+    {
+      id: 'q12',
+      prompt: 'What year was the Smith-Hughes Act established?',
+      options: ['1995', '1917', '1946', '1928'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q13',
+      prompt: 'What is the highest chapter level awarded degree?',
+      options: ['Discovery Degree', 'Greenhand Degree', 'Chapter Degree', 'State Degree'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q14',
+      prompt: 'Who was the first female elected to national FFA office?',
+      options: ['Taylor Swift', 'Julie Smiley', 'Amara Jackson', 'Emily Gossett'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q15',
+      prompt: 'What do the letters POA stand for?',
+      options: [
+        'Program of Activities',
+        'Ponies of Arabia',
+        'Possible Online Agendas',
+        'Programing on Agriculture',
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: 'q16',
+      prompt:
+        'True or False: A local chapter shall have the authority to revoke FFA membership to any member who brings discredit to FFA on the state, area, or local level?',
+      options: ['True', 'False'],
+      correctIndex: 0,
+    },
+    {
+      id: 'q17',
+      prompt: 'True or False: SAE activities can take place within the classroom?',
+      options: ['True', 'False'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q18',
+      prompt: 'How many states were in attendance at the very first National FFA Convention?',
+      options: ['5', '13', '18', '24'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q19',
+      prompt: 'The pin symbolizing the Chapter FFA Degree is made of what?',
+      options: ['Titanium', 'Gold', 'Bronze', 'Silver'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q20',
+      prompt: 'Who is the current national FFA secretary?',
+      options: ['Cole Bachelor', 'Luke Jennings', 'Leslie Applegate', 'John Deer'],
+      correctIndex: null,
+    },
+    {
+      id: 'q21',
+      prompt: 'The Future Farmers of America was established in what year?',
+      options: ['1917', '1928', '1932', '1941'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q22',
+      prompt: 'How many taps of the gavel will adjourn a meeting?',
+      options: ['4', '3', '2', '1'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q23',
+      prompt: 'What do the letters LDE stand for?',
+      options: [
+        'Leadership Development Events',
+        'Long Day Events',
+        'Listener Developed Energy',
+        'Livestock Dog Engagements',
+      ],
+      correctIndex: 0,
+    },
+    {
+      id: 'q24',
+      prompt: 'What are the first two words of the FFA Creed?',
+      options: ['I Will', 'Agriculture Is', 'I believe', 'Learning to'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q25',
+      prompt: 'Which chapter officer serves as the chapter photographer?',
+      options: ['President', 'Sentinel', 'Reporter', 'Student Advisor'],
+      correctIndex: 2,
+    },
+    {
+      id: 'q26',
+      prompt:
+        '“I can exert an influence in my home and community which will stand solid for my part in that inspiring ______.” What is the last word of the FFA Creed?',
+      options: ['Event', 'Day', 'Life', 'Task'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q27',
+      prompt: 'Which symbol on the FFA emblem serves as a reminder of our freedom?',
+      options: ['The rising sun', 'The Eagle', 'The owl', 'The Plow'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q28',
+      prompt:
+        'True or False: Classwork hours can apply to the attainment of FFA awards and degrees?',
+      options: ['True', 'False'],
+      correctIndex: 1,
+    },
+    {
+      id: 'q29',
+      prompt: 'What is one of the official colors of the FFA?',
+      options: ['John Deer Green', 'Freedom Red', 'Honorable Yellow', 'National Blue'],
+      correctIndex: 3,
+    },
+    {
+      id: 'q30',
+      prompt: 'What is the highest degree that can be bestowed on any active FFA member?',
+      options: ['American Degree', 'Chapter Degree', 'State Degree', 'Discovery Degree'],
+      correctIndex: 0,
+    },
+  ],
+};

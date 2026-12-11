@@ -1,0 +1,330 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isApprovedUser() {
+      return isSignedIn() && userDoc().role != 'pending' && userDoc().role != 'declined';
+    }
+
+    function isAdvisor() {
+      return isSignedIn() && userDoc().role == 'advisor';
+    }
+
+    function isParent() {
+      return isSignedIn() && userDoc().role == 'parent';
+    }
+
+    function isStudentOrStaff() {
+      return isApprovedUser() && userDoc().role != 'parent';
+    }
+
+    function isSchoolEmail() {
+      return request.auth.token.email is string &&
+        (request.auth.token.email.lower().matches('.*@fryeburgacademy\\.org$') ||
+         request.auth.token.email.lower().matches('.*@myfryeburg\\.org$'));
+    }
+
+    function isAnyOfficer() {
+      return isAdvisor() ||
+        (isSignedIn() &&
+         userDoc().role == 'officer' &&
+         userDoc().officerPositions is list &&
+         userDoc().officerPositions.size() > 0);
+    }
+
+    function hasSeat(seat) {
+      return isAdvisor() ||
+        (isSignedIn() &&
+         userDoc().role == 'officer' &&
+         userDoc().officerPositions is list &&
+         seat in userDoc().officerPositions);
+    }
+
+    // Users: students/staff read roster; parents read self + linked student(s) only; school emails auto-member, others pending
+    match /users/{userId} {
+      allow read: if isStudentOrStaff() ||
+        (isSignedIn() && request.auth.uid == userId) ||
+        (isParent() && userDoc().linkedStudentIds is list && userId in userDoc().linkedStudentIds);
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        (request.resource.data.role == 'pending' ||
+         (request.resource.data.role == 'member' && isSchoolEmail()));
+      allow update: if isAdvisor() ||
+        (isApprovedUser() && request.auth.uid == userId &&
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.officerPositions == resource.data.officerPositions);
+      allow delete: if isAdvisor();
+    }
+
+    // Program of Activities & Committees (Public read for POA highlights; President, VP, Advisors write)
+    match /poaActivities/{docId} {
+      allow read: if true;
+      allow write: if hasSeat('president') || hasSeat('vice_president');
+    }
+    match /committees/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if hasSeat('president') || hasSeat('vice_president');
+    }
+
+    // Agendas (President, VP, Secretary, Advisors)
+    match /agendas/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if hasSeat('secretary') || hasSeat('president') || hasSeat('vice_president');
+    }
+
+    // Secretary's Book (Minutes, Attendance & Secretary's Reports)
+    match /minutes/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if hasSeat('secretary');
+    }
+    match /attendance/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if hasSeat('secretary');
+    }
+    match /secretaryReports/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if hasSeat('secretary');
+    }
+
+    // Treasurer's Desk (Ledger & Fryeburg Academy Cash/Check Deposit Forms)
+    match /transactions/{docId} {
+      allow read: if hasSeat('treasurer') || hasSeat('president') || hasSeat('secretary');
+      allow write: if hasSeat('treasurer');
+    }
+    match /deposits/{docId} {
+      allow read: if hasSeat('treasurer') || hasSeat('president') || hasSeat('secretary');
+      allow write: if hasSeat('treasurer');
+    }
+
+    // Reporter's Desk (Published news visible on Public Site; drafts approved users only)
+    match /newsPosts/{docId} {
+      allow read: if isApprovedUser() || resource.data.status == 'published';
+      allow write: if hasSeat('reporter');
+    }
+
+    // Sentinel's Desk
+    match /sentinelChecklists/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if hasSeat('sentinel');
+    }
+    match /guestLogs/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if hasSeat('sentinel');
+    }
+
+    // Editable Officer Handbook & Banquet Planning (Officers & Advisors)
+    match /handbookSections/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if isAnyOfficer();
+    }
+    match /banquetPlans/{docId} {
+      allow read: if isAnyOfficer() ||
+        (isApprovedUser() && (
+          (resource.data.scriptViewers is list && request.auth.uid in resource.data.scriptViewers) ||
+          (resource.data.scriptEditors is list && request.auth.uid in resource.data.scriptEditors)
+        ));
+      allow write: if isAnyOfficer() ||
+        (isApprovedUser() && resource.data.scriptEditors is list && request.auth.uid in resource.data.scriptEditors);
+    }
+
+    // Officer Applications (Members submit own; Advisors review all)
+    match /officerApplications/{docId} {
+      allow read: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor();
+    }
+
+    // CDE / LDE Catalog Configuration (Advisors manage Maine offerings)
+    match /cdeCatalogConfig/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if isAdvisor();
+    }
+
+    // Member CDE / LDE Signups & SAEs
+    match /cdeSignups/{docId} {
+      allow read: if isApprovedUser();
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+    }
+    match /saeProjects/{docId} {
+      allow read: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+    }
+
+    // Public Banquet Invitation details (no login needed for guests viewing /rsvp)
+    match /banquetInvite/{docId} {
+      allow read: if true;
+      allow write: if isAnyOfficer();
+    }
+
+    // Banquet Guest List & RSVPs (outside guests can submit validated RSVP; only approved users can view)
+    match /banquetRsvps/{docId} {
+      allow create: if request.resource.data.keys().size() <= 15 &&
+        request.resource.data.guestName is string &&
+        request.resource.data.guestName.size() > 0 &&
+        request.resource.data.guestName.size() <= 120;
+      allow read: if isStudentOrStaff();
+      allow update, delete: if isAnyOfficer();
+    }
+
+    // Chapter Calendar Events (Publicly viewable on Public Site; Officers & Advisors manage)
+    match /calendarEvents/{docId} {
+      allow read: if true;
+      allow write: if isAnyOfficer();
+    }
+
+    // Member Community Service Hours
+    match /serviceHours/{docId} {
+      allow read: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+    }
+
+    // Fundraiser & Volunteer Shift Sign-Ups (Officers/Advisors manage; approved users can only update shifts)
+    match /volunteerSignups/{docId} {
+      allow read: if isApprovedUser();
+      allow create, delete: if isAnyOfficer();
+      allow update: if isAnyOfficer() ||
+        (isApprovedUser() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shifts']));
+    }
+
+    // Chapter Photo Booth (Approved photos visible on Public Site; non-advisor uploads forced pending)
+    match /chapterPhotos/{docId} {
+      allow read: if isApprovedUser() || resource.data.status == 'approved';
+      allow create: if isAdvisor() ||
+        (isApprovedUser() &&
+         request.resource.data.status == 'pending' &&
+         request.resource.data.uploadedByUid == request.auth.uid);
+      allow update: if isAdvisor() ||
+        ((hasSeat('reporter') || (isApprovedUser() && resource.data.uploadedByUid == request.auth.uid)) &&
+         request.resource.data.get('status', 'approved') == resource.data.get('status', 'approved'));
+      allow delete: if isAdvisor() || hasSeat('reporter') ||
+        (isApprovedUser() && resource.data.uploadedByUid == request.auth.uid);
+    }
+
+    // CDE / LDE Custom Study Resources (Officers & Advisors manage; approved users read)
+    match /cdeResources/{docId} {
+      allow read: if isApprovedUser();
+      allow write: if isAnyOfficer();
+    }
+
+    // Chapter Email Approval Queue & Sent Log (Officers submit; Advisors approve & send)
+    match /emailQueue/{docId} {
+      allow read: if isAnyOfficer();
+      allow create: if isAnyOfficer();
+      allow update, delete: if isAdvisor();
+    }
+
+    // Monthly Meeting Activity Planner (Officers & Advisors)
+    match /meetingActivityPlans/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if isAnyOfficer();
+    }
+
+    // Handy Links for Officers (Officers & Advisors)
+    match /officerLinks/{docId} {
+      allow read: if isAnyOfficer();
+      allow write: if isAnyOfficer();
+    }
+
+    // Official Dress & Jacket Loan Closet (Approved students/staff can view; Officers & Advisors manage checkouts)
+    match /loanCloset/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if isAnyOfficer();
+    }
+
+    // Fundraiser Campaigns & Member Sales Turn-In Tracker (Treasurer, Officers & Advisors)
+    match /fundraiserCampaigns/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if hasSeat('treasurer') || isAnyOfficer();
+    }
+    match /fundraiserSales/{docId} {
+      allow read: if hasSeat('treasurer') || isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow write: if hasSeat('treasurer') || isAdvisor();
+    }
+
+    // Activity Points Bonus Awards & Config (Advisors manage; students/staff read)
+    match /activityPointBonuses/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if isAdvisor();
+    }
+
+    // FFA Testing Center (Advisors manage tests & keys; students/staff read & can only remove self from unlockedStudentIds)
+    match /chapterTests/{docId} {
+      allow read: if isStudentOrStaff();
+      allow create, delete: if isAdvisor();
+      allow update: if isAdvisor() ||
+        (isStudentOrStaff() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unlockedStudentIds']));
+    }
+    match /testSubmissions/{docId} {
+      allow read: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor();
+    }
+
+    // Confidential FFA Financial Aid Requests (Strictly Advisor-only review + student sees own submission)
+    match /financialAidRequests/{docId} {
+      allow read: if isAdvisor() || (isApprovedUser() && resource.data.userId == request.auth.uid);
+      allow create: if isApprovedUser() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor();
+    }
+
+    // Online Field Trip Permission Slips (Parents sign for linked student; strictly Advisor-only review)
+    match /tripPermissionSlips/{docId} {
+      allow read: if isAdvisor() ||
+        (isApprovedUser() && (resource.data.parentUid == request.auth.uid || resource.data.studentUid == request.auth.uid));
+      allow create: if isAdvisor() ||
+        (isParent() && request.resource.data.parentUid == request.auth.uid &&
+         userDoc().linkedStudentIds is list &&
+         request.resource.data.studentUid in userDoc().linkedStudentIds);
+      allow update, delete: if isAdvisor();
+    }
+
+    // Leadership & Officer Training Modules (Advisors manage; students/staff read & submit own quizzes)
+    match /leadershipModules/{docId} {
+      allow read: if isStudentOrStaff();
+      allow write: if isAdvisor();
+    }
+    match /leadershipSubmissions/{docId} {
+      allow read: if isAdvisor() || (isStudentOrStaff() && resource.data.userId == request.auth.uid);
+      allow create: if isStudentOrStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor();
+    }
+
+    // Chapter Ideas & Discussion Board (Strictly Students, Officers & Advisors — parents cannot read)
+    match /chapterIdeas/{docId} {
+      allow read: if isStudentOrStaff();
+      allow create: if isStudentOrStaff() && request.resource.data.authorUid == request.auth.uid;
+      allow update: if isAnyOfficer() ||
+        (isStudentOrStaff() && resource.data.authorUid == request.auth.uid) ||
+        (isStudentOrStaff() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes', 'replies']));
+      allow delete: if isAdvisor() || (isStudentOrStaff() && resource.data.authorUid == request.auth.uid);
+    }
+
+    // Private Parent Suggestion Box (Parents see/create only their own; Advisors read/reply/manage all)
+    match /parentSuggestions/{docId} {
+      allow read: if isAdvisor() || (isParent() && resource.data.userId == request.auth.uid);
+      allow create: if (isParent() || isAdvisor()) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdvisor() || (isParent() && resource.data.userId == request.auth.uid);
+    }
+
+    // Chapter Settings (Active school year, officer applications open/closed, etc.)
+    match /chapterSettings/{docId} {
+      allow read: if true;
+      allow write: if isAdvisor();
+    }
+
+    // Advisor-only Collaboration Notes
+    match /advisorNotes/{docId} {
+      allow read, write: if isAdvisor();
+    }
+  }
+}
