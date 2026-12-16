@@ -180,6 +180,8 @@ export default function TestingCenterPage() {
   const [selectedTestId, setSelectedTestId] = useState(null);
   const [showAllStudentTests, setShowAllStudentTests] = useState(false);
   const [advisorTab, setAdvisorTab] = useState('access'); // 'access' | 'edit' | 'grades'
+  const [gradesScope, setGradesScope] = useState('all'); // 'all' | 'current'
+  const [gradesStudentFilter, setGradesStudentFilter] = useState('all');
   const [draftTest, setDraftTest] = useState(null);
   const [savingDraft, setSavingDraft] = useState(false);
   const [showBulkPaste, setShowBulkPaste] = useState(false);
@@ -657,6 +659,7 @@ export default function TestingCenterPage() {
               ).length;
               const isOpen = Boolean(t.openPractice);
               const unlockedCount = (t.unlockedStudentIds || []).length;
+              const subCount = submissions.filter((s) => s.testId === t.id).length;
               const isSelected = activeTest?.id === t.id;
               return (
                 <button
@@ -686,6 +689,17 @@ export default function TestingCenterPage() {
                   <span>
                     {t.title} ({keyed}/{t.questions?.length || 0} keyed)
                   </span>
+                  {subCount > 0 && (
+                    <span
+                      className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                        isSelected
+                          ? 'bg-white/25 text-white dark:bg-slate-950/20 dark:text-slate-950'
+                          : 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200'
+                      }`}
+                    >
+                      {subCount} taken
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -721,8 +735,7 @@ export default function TestingCenterPage() {
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                       }`}
                   >
-                    3. Submissions &amp; Grades (
-                    {submissions.filter((s) => s.testId === activeTest.id).length})
+                    3. Submissions &amp; Grades ({submissions.length})
                   </button>
                 </div>
 
@@ -1256,31 +1269,112 @@ export default function TestingCenterPage() {
               )}
 
               {/* TAB 3: SUBMISSIONS & GRADES */}
-              {advisorTab === 'grades' && (
+              {advisorTab === 'grades' && (() => {
+                const currentTestSubCount = submissions.filter((s) => s.testId === activeTest.id).length;
+                const scopedSubs =
+                  gradesScope === 'current'
+                    ? submissions.filter((s) => s.testId === activeTest.id)
+                    : submissions;
+                const visibleSubs = (
+                  gradesStudentFilter === 'all'
+                    ? scopedSubs
+                    : scopedSubs.filter((s) => s.userId === gradesStudentFilter)
+                )
+                  .slice()
+                  .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+                const submitterIds = Array.from(new Set(submissions.map((s) => s.userId).filter(Boolean)));
+                const submitterOptions = submitterIds
+                  .map((id) => ({
+                    id,
+                    name: getUserName(
+                      id,
+                      submissions.find((s) => s.userId === id)?.studentName || 'Member'
+                    ),
+                  }))
+                  .sort((a, b) => a.name.localeCompare(b.name));
+
+                return (
                 <Card className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-bold">Student Submissions — {activeTest.title}</h2>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      icon={RefreshCw}
-                      onClick={() => handleRegradeAll(activeTest)}
-                    >
-                      Re-Grade All
-                    </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold">
+                        {gradesScope === 'all'
+                          ? `All Student Submissions & Grades (${visibleSubs.length})`
+                          : `Student Submissions — ${activeTest.title}`}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {gradesScope === 'all'
+                          ? 'Showing attempts across all exams, newest first.'
+                          : 'Showing attempts for the currently selected exam only.'}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-0.5 bg-slate-100 dark:bg-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setGradesScope('all')}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                            gradesScope === 'all'
+                              ? 'bg-white dark:bg-slate-950 text-ffa-blue dark:text-ffa-gold shadow-xs'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          All Tests ({submissions.length})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGradesScope('current')}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                            gradesScope === 'current'
+                              ? 'bg-white dark:bg-slate-950 text-ffa-blue dark:text-ffa-gold shadow-xs'
+                              : 'text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          This Test Only ({currentTestSubCount})
+                        </button>
+                      </div>
+
+                      {submitterOptions.length > 0 && (
+                        <select
+                          value={gradesStudentFilter}
+                          onChange={(e) => setGradesStudentFilter(e.target.value)}
+                          aria-label="Filter submissions by student"
+                          className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-semibold"
+                        >
+                          <option value="all">All Students</option>
+                          {submitterOptions.map((st) => (
+                            <option key={st.id} value={st.id}>
+                              {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {gradesScope === 'current' && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={RefreshCw}
+                          onClick={() => handleRegradeAll(activeTest)}
+                        >
+                          Re-Grade All
+                        </Button>
+                      )}
+                    </div>
                   </div>
 
-                  {submissions.filter((s) => s.testId === activeTest.id).length === 0 ? (
+                  {visibleSubs.length === 0 ? (
                     <p className="text-sm text-slate-500 text-center py-6">
-                      No students have submitted this test yet.
+                      {gradesScope === 'all'
+                        ? 'No students have submitted any tests yet.'
+                        : 'No students have submitted this test yet.'}
                     </p>
                   ) : (
                     <div className="space-y-3">
-                      {submissions
-                        .filter((s) => s.testId === activeTest.id)
-                        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
-                        .map((sub) => {
+                      {visibleSubs.map((sub) => {
                           const isOpen = expandedSubId === sub.id;
+                          const subTest = tests.find((t) => t.id === sub.testId) || activeTest;
                           return (
                             <div
                               key={sub.id}
@@ -1288,10 +1382,15 @@ export default function TestingCenterPage() {
                             >
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div>
-                                  <p className="font-bold text-sm">
-                                    {getUserName(sub.userId, sub.studentName)}
-                                  </p>
-                                  <p className="text-xs text-slate-500">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-bold text-sm">
+                                      {getUserName(sub.userId, sub.studentName)}
+                                    </p>
+                                    {gradesScope === 'all' && (
+                                      <Badge tone="blue">{subTest?.title || sub.testTitle || 'FFA Exam'}</Badge>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-slate-500 mt-0.5">
                                     Submitted {formatDate(sub.submittedDate)} · {sub.correctCount} /{' '}
                                     {sub.keyedCount} keyed correct
                                     {sub.unkeyedCount > 0
@@ -1300,7 +1399,7 @@ export default function TestingCenterPage() {
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <Badge tone={sub.passed ? 'green' : 'amber'}>
+                                  <Badge tone={sub.passed ? 'green' : 'gold'}>
                                     {sub.percent !== null ? `${sub.percent}%` : 'Pending Key'} ·{' '}
                                     {sub.passed ? 'PASSED' : 'Below Passing'}
                                   </Badge>
@@ -1327,7 +1426,7 @@ export default function TestingCenterPage() {
 
                               {isOpen && (
                                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
-                                  {(activeTest.questions || []).map((q, idx) => {
+                                  {(subTest?.questions || []).map((q, idx) => {
                                     const chosenIdx = sub.answers?.[q.id];
                                     const hasKey =
                                       q.correctIndex !== null && q.correctIndex !== undefined;
@@ -1369,7 +1468,8 @@ export default function TestingCenterPage() {
                     </div>
                   )}
                 </Card>
-              )}
+                );
+              })()}
             </>
           )}
         </div>
