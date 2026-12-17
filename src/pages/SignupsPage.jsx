@@ -390,6 +390,18 @@ export default function SignupsPage() {
     await update(sheet.id, { shifts: nextShifts });
   };
 
+  const removeVolunteerFromShift = async (sheet, shiftId, targetUid, targetName) => {
+    if (!window.confirm(`Remove ${targetName} from "${sheet.title}"?`)) return;
+    const nextShifts = (sheet.shifts || []).map((sh) => {
+      if (sh.id !== shiftId) return sh;
+      return {
+        ...sh,
+        volunteers: (sh.volunteers || []).filter((v) => v.uid !== targetUid),
+      };
+    });
+    await update(sheet.id, { shifts: nextShifts });
+  };
+
   const handlePrintSheet = (sheetId, mode = 'roster') => {
     setPrintingSheetId(sheetId);
     setPrintMode(mode);
@@ -1025,27 +1037,60 @@ export default function SignupsPage() {
                                     key={v.uid}
                                     className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs space-y-1"
                                   >
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <span className="font-semibold">{liveUser?.name || v.name}</span>
-                                      <div className="flex flex-wrap items-center gap-2">
-                                        {checkFields.map((f) => (
-                                          <label
-                                            key={f.key}
-                                            className="inline-flex items-center gap-1 cursor-pointer"
-                                          >
-                                            <input
-                                              type="checkbox"
-                                              checked={Boolean(v[f.key])}
-                                              onChange={() =>
-                                                toggleTripCheck(sheet, sh.id, v.uid, f.key)
+                                      <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="font-semibold">{liveUser?.name || v.name}</span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                          {checkFields.map((f) => (
+                                            <label
+                                              key={f.key}
+                                              className="inline-flex items-center gap-1 cursor-pointer"
+                                            >
+                                              <input
+                                                type="checkbox"
+                                                checked={Boolean(v[f.key])}
+                                                onChange={() =>
+                                                  toggleTripCheck(sheet, sh.id, v.uid, f.key)
+                                                }
+                                                className="accent-ffa-blue dark:accent-ffa-gold"
+                                              />
+                                              <span>{f.label}</span>
+                                            </label>
+                                          ))}
+                                          {hasCustomQs && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                openQuestionsModal(
+                                                  sheet,
+                                                  sh.id,
+                                                  true,
+                                                  v.uid,
+                                                  liveUser?.name || v.name
+                                                )
                                               }
-                                              className="accent-ffa-blue dark:accent-ffa-gold"
-                                            />
-                                            <span>{f.label}</span>
-                                          </label>
-                                        ))}
+                                              className="p-1 text-slate-400 hover:text-ffa-blue dark:hover:text-ffa-gold cursor-pointer"
+                                              title={`Edit ${liveUser?.name || v.name}'s answers`}
+                                            >
+                                              <Pencil className="w-3.5 h-3.5" />
+                                            </button>
+                                          )}
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              removeVolunteerFromShift(
+                                                sheet,
+                                                sh.id,
+                                                v.uid,
+                                                liveUser?.name || v.name
+                                              )
+                                            }
+                                            className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                                            title={`Remove ${liveUser?.name || v.name}`}
+                                          >
+                                            <X className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
                                       </div>
-                                    </div>
                                     {respParts.length > 0 && (
                                       <div className="text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 border-t border-slate-100 dark:border-slate-800">
                                         {respParts.map((rp) => (
@@ -1076,22 +1121,39 @@ export default function SignupsPage() {
                                           {liveUser?.name || v.name}
                                         </span>
                                         {advisor && (
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              openQuestionsModal(
-                                                sheet,
-                                                sh.id,
-                                                true,
-                                                v.uid,
-                                                liveUser?.name || v.name
-                                              )
-                                            }
-                                            className="p-1 text-slate-400 hover:text-ffa-blue dark:hover:text-ffa-gold cursor-pointer"
-                                            title={`Edit ${liveUser?.name || v.name}'s answers`}
-                                          >
-                                            <Pencil className="w-3.5 h-3.5" />
-                                          </button>
+                                          <div className="flex items-center gap-0.5">
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                openQuestionsModal(
+                                                  sheet,
+                                                  sh.id,
+                                                  true,
+                                                  v.uid,
+                                                  liveUser?.name || v.name
+                                                )
+                                              }
+                                              className="p-1 text-slate-400 hover:text-ffa-blue dark:hover:text-ffa-gold cursor-pointer"
+                                              title={`Edit ${liveUser?.name || v.name}'s answers`}
+                                            >
+                                              <Pencil className="w-3.5 h-3.5" />
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                removeVolunteerFromShift(
+                                                  sheet,
+                                                  sh.id,
+                                                  v.uid,
+                                                  liveUser?.name || v.name
+                                                )
+                                              }
+                                              className="p-1 text-slate-400 hover:text-red-600 cursor-pointer"
+                                              title={`Remove ${liveUser?.name || v.name}`}
+                                            >
+                                              <X className="w-3.5 h-3.5" />
+                                            </button>
+                                          </div>
                                         )}
                                       </div>
                                       {respParts.length > 0 && (
@@ -1112,8 +1174,25 @@ export default function SignupsPage() {
                                 {vols.map((v) => {
                                   const liveUser = users.find((u) => (u.uid || u.id) === v.uid);
                                   return (
-                                    <Badge key={v.uid} tone="green">
-                                      {liveUser?.name || v.name}
+                                    <Badge key={v.uid} tone="green" className="inline-flex items-center gap-1">
+                                      <span>{liveUser?.name || v.name}</span>
+                                      {advisor && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            removeVolunteerFromShift(
+                                              sheet,
+                                              sh.id,
+                                              v.uid,
+                                              liveUser?.name || v.name
+                                            )
+                                          }
+                                          className="hover:text-red-600 cursor-pointer"
+                                          title={`Remove ${liveUser?.name || v.name}`}
+                                        >
+                                          <X className="w-3 h-3" />
+                                        </button>
+                                      )}
                                     </Badge>
                                   );
                                 })}
